@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #FAFAF7;
+  color: #262220;
+  font-family: 'Inter', sans-serif;
+}
+
+::selection {
+  background-color: #7C8B6F;
+  color: #FAFAF7;
+}
+
+:focus-visible {
+  outline: 2px solid #7C8B6F;
+  outline-offset: 2px;
+}
+
+/* Perforated tear-edge used on ticket-style cards */
+.tear-edge {
+  position: relative;
+}
+.tear-edge::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background-image: radial-gradient(circle, #FAFAF7 3.5px, transparent 3.6px);
+  background-size: 16px 16px;
+  background-position: 0 -4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: #E4E0D8;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
