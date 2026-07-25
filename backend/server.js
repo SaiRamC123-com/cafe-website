@@ -1,0 +1,27 @@
+import 'dotenv/config'
+import express from 'express'
+import cors from 'cors'
+import ordersRouter from './routes/orders.js'
+import chatRouter from './routes/chat.js'
+
+const app = express()
+const PORT = process.env.PORT || 5000
+
+app.use(cors({ origin: process.env.CLIENT_URL || '*' }))
+app.use(express.json())
+
+app.get('/', (req, res) => {
+  res.json({ status: 'ok', service: 'cafe-website-backend' })
+})
+
+app.use('/api/orders', ordersRouter)
+app.use('/api/chat', chatRouter)
+
+app.use((err, req, res, next) => {
+  console.error(err)
+  res.status(500).json({ error: 'Something went wrong.' })
+})
+
+app.listen(PORT, () => {
+  console.log(`Cafe backend running on port ${PORT}`)
+})
