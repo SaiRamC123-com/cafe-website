@@ -7,7 +7,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 export default function Checkout() {
   const { items, subtotal, clearCart } = useCart()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: '', phone: '', notes: '' })
+  const [form, setForm] = useState({ name: '', phone: '', notes: '', paymentMethod: 'Cash at Counter' })
   const [status, setStatus] = useState('idle') // idle | submitting | success | error
   const [orderId, setOrderId] = useState(null)
 
@@ -39,6 +39,7 @@ export default function Checkout() {
           customer: trimmedCustomer,
           items,
           subtotal,
+          paymentMethod: form.paymentMethod,
         }),
       })
       if (!res.ok) throw new Error('Order failed')
@@ -46,6 +47,9 @@ export default function Checkout() {
       setOrderId(data.orderId)
       setStatus('success')
       clearCart()
+      if (data.docId) {
+        navigate(`/track/${data.docId}`)
+      }
     } catch (err) {
       setStatus('error')
     }

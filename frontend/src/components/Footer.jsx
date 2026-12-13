@@ -21,8 +21,9 @@ export default function Footer() {
           <p className="text-sm font-body text-muted">+91 98765 43210</p>
         </div>
       </div>
-      <div className="text-center text-xs text-muted font-mono pb-8">
-        © {new Date().getFullYear()} Velvet &amp; Bean Café. All rights reserved.
+      <div className="text-center text-xs text-muted font-mono pb-8 flex items-center justify-center gap-4">
+        <span>© {new Date().getFullYear()} Velvet &amp; Bean Café. All rights reserved.</span>
+        <a href="/owner/login" className="underline hover:text-ink">Owner Portal</a>
       </div>
     </footer>
   )

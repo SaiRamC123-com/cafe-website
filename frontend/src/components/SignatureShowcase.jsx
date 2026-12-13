@@ -22,7 +22,7 @@ export default function SignatureShowcase() {
           Signature Drink Showcase
         </p>
         <h2 className="font-display text-4xl md:text-5xl text-ink leading-tight">
-          Crafted in small batches, poured to perfection.
+          Explore Our Handcrafted Beverages
         </h2>
       </motion.div>
 
