@@ -107,36 +107,67 @@ export default function OwnerDashboard() {
     }
   }, [])
 
-  // Real-time Firestore listener for orders + fallback API fetch
+  // Real-time Firestore listener for orders + automatic API polling fallback
   useEffect(() => {
     let unsub = null
-    if (db) {
-      const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'))
-      unsub = onSnapshot(q, (snapshot) => {
-        const list = snapshot.docs.map((d) => ({ docId: d.id, ...d.data() }))
-        if (prevOrderCountRef.current > 0 && list.length > prevOrderCountRef.current) {
-          playNotificationChime()
-          if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('New Café Order!', {
-              body: `Order #${list[0]?.orderId || ''} received from ${list[0]?.customer?.name || 'Guest'}`,
-            })
-          }
-        }
-        prevOrderCountRef.current = list.length
-        setOrders(list)
-      })
-    } else {
+    let pollTimer = null
+
+    const fetchFromApi = () => {
       getToken().then((token) => {
         if (!token) return
         fetch(`${API_URL}/api/orders`, {
           headers: { Authorization: `Bearer ${token}` },
         })
           .then((r) => (r.ok ? r.json() : []))
-          .then((data) => Array.isArray(data) && setOrders(data))
+          .then((data) => {
+            if (!Array.isArray(data)) return
+            if (prevOrderCountRef.current > 0 && data.length > prevOrderCountRef.current) {
+              playNotificationChime()
+              if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('New Café Order!', {
+                  body: `Order #${data[0]?.orderId || ''} received from ${data[0]?.customer?.name || 'Guest'}`,
+                })
+              }
+            }
+            prevOrderCountRef.current = data.length
+            setOrders(data)
+          })
           .catch(() => {})
       })
     }
-    return () => unsub && unsub()
+
+    if (db) {
+      const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'))
+      unsub = onSnapshot(
+        q,
+        (snapshot) => {
+          const list = snapshot.docs.map((d) => ({ docId: d.id, ...d.data() }))
+          if (prevOrderCountRef.current > 0 && list.length > prevOrderCountRef.current) {
+            playNotificationChime()
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification('New Café Order!', {
+                body: `Order #${list[0]?.orderId || ''} received from ${list[0]?.customer?.name || 'Guest'}`,
+              })
+            }
+          }
+          prevOrderCountRef.current = list.length
+          setOrders(list)
+        },
+        () => {
+          // If Firestore client rules block direct reads, fall back to backend API polling
+          fetchFromApi()
+          if (!pollTimer) pollTimer = setInterval(fetchFromApi, 4000)
+        }
+      )
+    } else {
+      fetchFromApi()
+      pollTimer = setInterval(fetchFromApi, 4000)
+    }
+
+    return () => {
+      if (unsub) unsub()
+      if (pollTimer) clearInterval(pollTimer)
+    }
   }, [getToken])
 
   // Load settings & menu from backend
@@ -380,34 +411,67 @@ export default function OwnerDashboard() {
     >
       {/* OVERVIEW */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="space-y-8">
+          <div className="bg-surface border border-line rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-gold-dark mb-1">
+                Daily Operations
+              </p>
+              <h1 className="font-display text-3xl text-ink">
+                Welcome back to {settings.cafeName}
+              </h1>
+              <p className="text-base text-muted font-body mt-1">
+                Monitor live orders, track today&apos;s revenue, and manage your café menu in real time.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                onClick={() => setActiveTab('orders')}
+                className="bg-ink text-cream px-5 py-2.5 rounded-full text-sm font-medium hover:bg-gold hover:text-ink transition-colors"
+              >
+                Live Orders ({metrics.pending})
+              </button>
+              <button
+                onClick={() => setActiveTab('menu')}
+                className="bg-ivory border border-line text-ink px-5 py-2.5 rounded-full text-sm font-medium hover:border-gold transition-colors"
+              >
+                Manage Menu
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
-              { label: "Today's Orders", value: metrics.todayCount },
-              { label: "Today's Sales", value: `₹${metrics.todaySales}` },
-              { label: 'Pending / Preparing', value: `${metrics.pending} / ${metrics.preparing}` },
-              { label: 'Avg Order Value', value: `₹${metrics.aov}` },
+              { label: "Today's Orders", value: metrics.todayCount, sub: `${metrics.completed} completed overall`, tint: 'bg-gold-light/60' },
+              { label: "Today's Sales", value: `₹${metrics.todaySales}`, sub: 'Gross verified revenue', tint: 'bg-sage-light' },
+              { label: 'Active Queue', value: `${metrics.pending} / ${metrics.preparing}`, sub: 'Pending / Preparing', tint: 'bg-[#F1EDF7]' },
+              { label: 'Average Order', value: `₹${metrics.aov}`, sub: `${customers.length} total customers`, tint: 'bg-clay-light' },
             ].map((card) => (
               <div
                 key={card.label}
-                className="bg-surface border border-line rounded-2xl p-5 shadow-sm"
+                className="bg-surface border border-line rounded-3xl p-6 shadow-sm flex flex-col justify-between"
               >
-                <p className="font-mono text-[11px] uppercase tracking-widest text-muted">
-                  {card.label}
-                </p>
-                <p className="font-display text-3xl text-ink mt-2">{card.value}</p>
+                <div className="flex items-center justify-between mb-3">
+                  <p className="font-mono text-xs uppercase tracking-wider text-muted">
+                    {card.label}
+                  </p>
+                  <span className={`w-3 h-3 rounded-full ${card.tint} border border-line`} />
+                </div>
+                <p className="font-display text-4xl text-ink">{card.value}</p>
+                <p className="text-sm text-muted font-body mt-2">{card.sub}</p>
               </div>
             ))}
           </div>
 
           <div className="grid lg:grid-cols-2 gap-6">
-            <div className="bg-surface border border-line rounded-2xl p-6 shadow-sm">
-              <h3 className="font-display text-lg text-ink mb-4">Sales Trend (₹)</h3>
+            <div className="bg-surface border border-line rounded-3xl p-6 shadow-sm">
+              <h3 className="font-display text-xl text-ink mb-1">Sales Trend</h3>
+              <p className="text-sm text-muted mb-5">Daily revenue in INR</p>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={salesByDay}>
-                    <XAxis dataKey="date" stroke="#7A685A" fontSize={12} />
-                    <YAxis stroke="#7A685A" fontSize={12} />
+                    <XAxis dataKey="date" stroke="#7A685A" fontSize={13} />
+                    <YAxis stroke="#7A685A" fontSize={13} />
                     <Tooltip />
                     <Bar dataKey="sales" fill="#C89B54" radius={[8, 8, 0, 0]} />
                   </BarChart>
@@ -415,8 +479,9 @@ export default function OwnerDashboard() {
               </div>
             </div>
 
-            <div className="bg-surface border border-line rounded-2xl p-6 shadow-sm">
-              <h3 className="font-display text-lg text-ink mb-4">Order Status Distribution</h3>
+            <div className="bg-surface border border-line rounded-3xl p-6 shadow-sm">
+              <h3 className="font-display text-xl text-ink mb-1">Order Status Distribution</h3>
+              <p className="text-sm text-muted mb-5">Breakdown across all orders</p>
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -440,6 +505,49 @@ export default function OwnerDashboard() {
                   </PieChart>
                 </ResponsiveContainer>
               </div>
+            </div>
+          </div>
+
+          {/* Recent Orders */}
+          <div className="bg-surface border border-line rounded-3xl p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-display text-xl text-ink">Recent Orders</h3>
+                <p className="text-sm text-muted">Latest customer tickets</p>
+              </div>
+              <button
+                onClick={() => setActiveTab('orders')}
+                className="text-sm font-medium text-gold-dark hover:underline"
+              >
+                View all →
+              </button>
+            </div>
+            <div className="divide-y divide-line">
+              {orders.slice(0, 5).map((o) => (
+                <div key={o.docId} className="py-3.5 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-base font-medium text-ink">
+                      #{o.orderId} · {o.customer?.name}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {o.items?.map((i) => `${i.qty}× ${i.name}`).join(', ')}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-mono text-base font-semibold text-ink">
+                      ₹{o.finalAmount ?? o.subtotal}
+                    </p>
+                    <span className="inline-block text-xs font-mono px-2.5 py-0.5 rounded-full bg-ivory border border-line text-muted mt-1">
+                      {o.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              {orders.length === 0 && (
+                <p className="py-6 text-center text-sm text-muted">
+                  No orders yet. New customer orders will appear here automatically.
+                </p>
+              )}
             </div>
           </div>
         </div>

@@ -9,6 +9,7 @@ export default function Checkout() {
   const navigate = useNavigate()
   const [form, setForm] = useState({ name: '', phone: '', notes: '', paymentMethod: 'Cash at Counter' })
   const [status, setStatus] = useState('idle') // idle | submitting | success | error
+  const [errorMsg, setErrorMsg] = useState('')
   const [orderId, setOrderId] = useState(null)
 
   function handleChange(e) {
@@ -42,7 +43,10 @@ export default function Checkout() {
           paymentMethod: form.paymentMethod,
         }),
       })
-      if (!res.ok) throw new Error('Order failed')
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}))
+        throw new Error(errData.error || `Order failed (${res.status})`)
+      }
       const data = await res.json()
       setOrderId(data.orderId)
       setStatus('success')
@@ -51,6 +55,7 @@ export default function Checkout() {
         navigate(`/track/${data.docId}`)
       }
     } catch (err) {
+      setErrorMsg(err.message || 'Something went wrong placing your order. Try again.')
       setStatus('error')
     }
   }
@@ -134,7 +139,7 @@ export default function Checkout() {
             </div>
 
             {status === 'error' && (
-              <p className="text-sm text-clay">Something went wrong placing your order. Try again.</p>
+              <p className="text-sm text-clay">{errorMsg || 'Something went wrong placing your order. Try again.'}</p>
             )}
 
             <button

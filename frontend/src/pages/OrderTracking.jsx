@@ -14,16 +14,8 @@ export default function OrderTracking() {
 
   useEffect(() => {
     if (!docId) return
-    if (db) {
-      const unsub = onSnapshot(doc(db, 'orders', docId), (snap) => {
-        if (snap.exists()) {
-          setOrder({ docId: snap.id, ...snap.data() })
-        } else {
-          setError('Order not found.')
-        }
-      })
-      return () => unsub()
-    }
+    let unsub = null
+    let interval = null
 
     const fetchOrder = () => {
       fetch(`${API_URL}/api/orders/${docId}`)
@@ -31,9 +23,32 @@ export default function OrderTracking() {
         .then(setOrder)
         .catch(() => setError('Could not load order status.'))
     }
-    fetchOrder()
-    const interval = setInterval(fetchOrder, 8000)
-    return () => clearInterval(interval)
+
+    if (db) {
+      unsub = onSnapshot(
+        doc(db, 'orders', docId),
+        (snap) => {
+          if (snap.exists()) {
+            setOrder({ docId: snap.id, ...snap.data() })
+          } else {
+            setError('Order not found.')
+          }
+        },
+        () => {
+          // Fallback to backend API if Firestore client rules block direct reads
+          fetchOrder()
+          if (!interval) interval = setInterval(fetchOrder, 5000)
+        }
+      )
+    } else {
+      fetchOrder()
+      interval = setInterval(fetchOrder, 5000)
+    }
+
+    return () => {
+      if (unsub) unsub()
+      if (interval) clearInterval(interval)
+    }
   }, [docId])
 
   if (error) {

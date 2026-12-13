@@ -16,36 +16,6 @@ const CHAPTERS = [
     bgClass: 'bg-[#2C1E16] text-cream',
     accentClass: 'text-gold',
   },
-  {
-    id: 'chapter-herbal',
-    tag: '03 · Herbal Tea',
-    headline: 'Nature in Every Sip.',
-    subtitle: 'Whole spices, garden peppermint, lemongrass, and botanical infusions steeped to restore.',
-    video: '/videos/herbal-tea.mp4',
-    poster: '/images/spiced-green-tea.jpg',
-    bgClass: 'bg-[#232B21] text-cream',
-    accentClass: 'text-[#C5D6BA]',
-  },
-  {
-    id: 'chapter-mocktails',
-    tag: '04 · Mocktails (Cold)',
-    headline: 'Refresh Your Everyday.',
-    subtitle: 'Crystal ice, zesty citrus, and vibrant handcrafted coolers built for warm afternoons.',
-    video: '/videos/mocktails.mp4',
-    poster: '/images/ginger-lemon.jpg',
-    bgClass: 'bg-[#1D252C] text-cream',
-    accentClass: 'text-[#9ECAE1]',
-  },
-  {
-    id: 'chapter-crush',
-    tag: '05 · Fruit Crush (Cold)',
-    headline: 'A Burst of Freshness.',
-    subtitle: 'Thick, velvety fruit crushes blended from ripe mango, strawberry, kiwi, and chikoo.',
-    video: '/videos/fruit-crush.mp4',
-    poster: '/images/chikoo-crush.jpg',
-    bgClass: 'bg-[#361F24] text-cream',
-    accentClass: 'text-[#F2B5C4]',
-  },
 ]
 
 export default function StoryChapters() {
